@@ -1,6 +1,6 @@
 <div align="center">
 
-![Anapu — AI Resume Tailoring Platform](docs/images/hero-banner.png)
+![Anapu - AI Resume Tailoring Platform](docs/images/hero-banner.png)
 
 # ⚡ ANAPU
 
@@ -22,19 +22,19 @@
 
 ## 🎯 What is Anapu?
 
-Anapu is a **full-stack AI resume tailoring system** that automatically adapts your resume for each job application. Browse any job posting, click one button, and get an ATS-optimized resume tailored to that specific role — complete with match scores, keyword analysis, and downloadable output.
+Anapu is a **full-stack AI resume tailoring system** that automatically adapts your resume for each job application. Browse any job posting, click one button, and get an ATS-optimized resume tailored to that specific role - complete with match scores, keyword analysis, and downloadable output.
 
 ### The Problem
 - Writing a new resume for every job application takes **30-60 minutes**
-- Generic resumes get filtered by ATS systems — **75% never reach a human**
+- Generic resumes get filtered by ATS systems - **75% never reach a human**
 - Manually matching keywords is tedious and error-prone
 
 ### The Solution
 Anapu intercepts job descriptions from career websites, combines them with your uploaded resume data, runs them through **Gemini AI** with a sophisticated prompting strategy, and delivers a tailored resume with:
-- **Match Score** — percentage alignment with the job description
-- **Keywords Matched** — skills the AI successfully integrated
-- **Keywords Missing** — gaps to address manually
-- **Downloadable Resume** — markdown format, ready for conversion
+- **Match Score** - percentage alignment with the job description
+- **Keywords Matched** - skills the AI successfully integrated
+- **Keywords Missing** - gaps to address manually
+- **Downloadable Resume** - markdown format, ready for conversion
 
 ---
 
@@ -42,10 +42,10 @@ Anapu intercepts job descriptions from career websites, combines them with your 
 
 <div align="center">
 
-### 🌐 Dashboard — Process History
+### 🌐 Dashboard - Process History
 Track all your tailoring jobs with real-time status, match scores, and one-click downloads.
 
-### 🧩 Chrome Extension — One-Click Tailoring
+### 🧩 Chrome Extension - One-Click Tailoring
 Browse any job listing → Click "Tailor Resume" → Get an AI-optimized resume in 30 seconds.
 
 ### 📄 Resume Preview
@@ -64,7 +64,7 @@ Preview your tailored resume right in the dashboard with full markdown rendering
 | 📊 **Match Scoring** | Real-time percentage score showing how well your resume fits |
 | 🔗 **Chrome Extension** | One-click tailoring from any job posting page |
 | 🖥️ **Premium Dashboard** | Dark cinematic UI to manage resumes, track history, download artifacts |
-| 🔄 **n8n Automation** | Self-hosted workflow engine — no vendor lock-in |
+| 🔄 **n8n Automation** | Self-hosted workflow engine - no vendor lock-in |
 | 🔐 **Per-User Isolation** | Every user sees only their own data via Supabase RLS |
 | 📥 **Resume Upload & Parse** | Upload PDF resumes → AI extracts structured JSON data |
 | ⬇️ **Download & Preview** | Preview tailored resumes inline, download as markdown |
@@ -285,11 +285,11 @@ sequenceDiagram
 
 ## 🛡️ Security
 
-- **Row Level Security (RLS)** — every Supabase query is scoped to `auth.uid()`
-- **No shared data** — User A cannot see User B's resumes or history
-- **Identity Bridge** — Extension authenticates via the dashboard's session
-- **API keys** — stored in `.env` files, never committed to git
-- **Self-hosted n8n** — your data stays on your machine
+- **Row Level Security (RLS)** - every Supabase query is scoped to `auth.uid()`
+- **No shared data** - User A cannot see User B's resumes or history
+- **Identity Bridge** - Extension authenticates via the dashboard's session
+- **API keys** - stored in `.env` files, never committed to git
+- **Self-hosted n8n** - your data stays on your machine
 
 ---
 
@@ -305,7 +305,7 @@ sequenceDiagram
 
 ## 📄 License
 
-This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
+This project is licensed under the MIT License - see [LICENSE](LICENSE) for details.
 
 ---
 
@@ -313,6 +313,6 @@ This project is licensed under the MIT License — see [LICENSE](LICENSE) for de
 
 **Built with ❤️ by [Anmol Kumar](https://github.com/code2model)**
 
-*Anapu — Because your resume deserves to be as unique as the job you're applying for.*
+*Anapu - Because your resume deserves to be as unique as the job you're applying for.*
 
 </div>
