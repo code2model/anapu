@@ -1,0 +1,17 @@
+<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" id="anapu-icon-premium">
+  <defs>
+    <linearGradient id="neon_cyan_magenta_icon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f2ff" />
+      <stop offset="100%" stop-color="#ff00f2" />
+    </linearGradient>
+    <filter id="hologram_glow_icon" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feComposite in="SourceGraphic" operator="over" />
+    </filter>
+  </defs>
+  <g transform="translate(10, 10)">
+    <path stroke="url(#neon_cyan_magenta_icon)" stroke-width="3" d="M40 5L5 75H75L40 5Z" fill="rgba(0, 242, 255, 0.05)" filter="url(#hologram_glow_icon)" />
+    <path stroke="white" stroke-width="1.5" d="M40 15L20 70H60L40 15Z" opacity="0.8" />
+    <circle cx="40" cy="45" r="4" fill="white" filter="url(#hologram_glow_icon)" />
+  </g>
+</svg>

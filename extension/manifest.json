@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Anapu — AI Resume Tailor",
+  "version": "1.0.1",
+  "description": "Tailor your resumes for any job in seconds using Gemini 2.0 Flash.",
+  "permissions": ["storage", "activeTab", "scripting", "tabs"],
+  "host_permissions": [
+    "http://localhost:5678/*",
+    "https://*.supabase.co/*",
+    "<all_urls>"
+  ],
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "src/icons/icon16.png",
+      "48": "src/icons/icon48.png",
+      "128": "src/icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/content/content.js"]
+    }
+  ]
+}

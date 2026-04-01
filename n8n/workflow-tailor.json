@@ -1,0 +1,688 @@
+{
+  "success": true,
+  "data": {
+    "updatedAt": "2026-04-01T14:40:01.502Z",
+    "createdAt": "2026-03-29T19:42:25.918Z",
+    "id": "ZVAIsdWMsd0Ka4J1",
+    "name": "Anapu — Resume Tailor (Gemini)",
+    "description": null,
+    "active": true,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "anapu-tailor",
+          "responseMode": "responseNode",
+          "options": {}
+        },
+        "id": "d11a3623-731c-4d3b-8c05-53edd7cfb8f3",
+        "name": "Webhook Trigger",
+        "position": [
+          -1712,
+          -48
+        ],
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "webhookId": "6b4d6779-081b-4bdc-8e9c-8c1977be7e42"
+      },
+      {
+        "parameters": {
+          "jsCode": "const headers = $input.first().json.headers || {};\nconst body = $input.first().json.body || {};\nconst auth = headers.authorization || headers.Authorization || '';\n\n// Strip 'Bearer ' prefix (case-insensitive)\nlet cleanToken = auth.replace('Bearer ', '').replace('bearer ', '').trim();\n\n// Also check body.userId as fallback\nconst userId = cleanToken || body.userId || '';\n\nreturn [{ json: {\n  authToken: userId,\n  jobData: {\n    resumeId: body.resumeId || '',\n    resumeUrl: body.resumeUrl || '',\n    parsedData: body.parsedData || null,\n    jobTitle: body.title || body.jobTitle || 'Unknown',\n    company: body.company || 'Unknown',\n    jobDescription: body.description || body.jobDescription || '',\n    platform: body.platform || 'General',\n    problem: body.problem || '',\n    timestamp: body.timestamp || new Date().toISOString()\n  }\n}}];"
+        },
+        "id": "b6102958-3c06-4981-be8d-ab83daea74f7",
+        "name": "Validate & Extract",
+        "position": [
+          -1488,
+          -48
+        ],
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2
+      },
+      {
+        "parameters": {
+          "url": "=https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/profiles?id=eq.{{ $json.authToken }}&select=id,email",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "apikey",
+                "value": "YOUR_SUPABASE_ANON_KEY"
+              },
+              {
+                "name": "Authorization",
+                "value": "Bearer YOUR_SUPABASE_ANON_KEY"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "31c54fe9-d859-480f-bfbe-58dc09ee06ee",
+        "name": "Get User Profile",
+        "position": [
+          -1264,
+          -48
+        ],
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2
+      },
+      {
+        "parameters": {
+          "jsCode": "const rawInput = $input.all();\nconst data = rawInput[0]?.json;\nlet profile = null;\n\nif (Array.isArray(data)) {\n  if (data.length === 0) throw new Error('Profile not found for this user ID');\n  profile = data[0];\n} else if (data?.id) {\n  profile = data;\n} else {\n  throw new Error('Invalid response from profiles lookup');\n}\n\nconst prev = $('Validate & Extract').first().json;\nreturn [{ json: { \n  userId: profile.id, \n  userEmail: profile.email, \n  ...prev.jobData \n} }];"
+        },
+        "id": "44bc9076-5591-4390-bfa4-ac9c4d51d522",
+        "name": "Check User Exists",
+        "position": [
+          -1040,
+          -48
+        ],
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2
+      },
+      {
+        "parameters": {
+          "url": "=https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/resumes?user_id=eq.{{ $json.userId }}&is_default=eq.true&select=id,name,parsed_json,file_url",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "apikey",
+                "value": "YOUR_SUPABASE_ANON_KEY"
+              },
+              {
+                "name": "Authorization",
+                "value": "Bearer YOUR_SUPABASE_ANON_KEY"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "abe735c0-99de-4b44-bb72-6fd2e0bb782f",
+        "name": "Get Default Resume",
+        "position": [
+          -832,
+          -48
+        ],
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2
+      },
+      {
+        "parameters": {
+          "jsCode": "const resumes = $input.first().json;\nconst resumeData = Array.isArray(resumes) ? resumes : [resumes];\nif (!resumeData || resumeData.length === 0 || !resumeData[0]?.id) throw new Error('No default resume found');\n\nconst resume = resumeData[0];\nconst prev = $('Check User Exists').first().json;\nconst parsedResume = resume.parsed_json || {};\n\n// 🛑 STEP 1: Safe extraction and cleaning\nconst name = (parsedResume.contact_info?.name || \"Anmol Kumar\").toUpperCase();\nconst email = (parsedResume.contact_info?.email || prev.userEmail || \"anmolroy16@gmail.com\").toLowerCase();\nconst phone = parsedResume.contact_info?.phone || \"+91-8340316841\";\n\n// 🛑 STEP 2: The exact prompt you provided\nconst userPrompt = `Your objective is to generate a professional, 1-page, compelling resume tailored to the provided job description, maximizing interview chances by integrating best practices in content quality, keyword optimization, measurable achievements, and proper formatting.\nIf a tool, framework or skill doesn't match the ones mentioned in the Job description but a similar skill is mentioned, replace the tool/skill/framework with that keyword to match the JD. For example, if Tableau is mentioned but the requirement asks for PowerBI, replace it with PowerBI. Be ethical, don't replace if it is not logical.\nGuidelines to Follow:\nKeyword and Skill Optimization:\nAnalyze the job description and identify relevant keywords (hard and soft skills).\nMatch at least 80% of the job description’s keywords to align with applicant tracking systems (ATS).\nPrioritize industry-relevant hard skills and soft skills in dedicated sections and throughout bullet points.\nIncorporate Measurable Metrics:\nQuantify achievements using the XYZ formula: Accomplished X, measured by Y, by doing Z.\nInclude at least five measurable results that clearly demonstrate impact.\nAvoid vague statements; use metrics to highlight value and effectiveness.\nResume Length and Structure:\nKeep the resume between 400-500 words for optimal readability and engagement.\nMaintain a clean, organized structure with clear headings and bullet points.\nExceptions for roles requiring longer resumes (e.g., academia, federal jobs, C-suite) should be appropriately handled.\nContent Quality and Language:\nEliminate buzzwords, clichés, and pronouns (e.g., “I,” “me,” “my”).\nUse action-oriented, impactful language to emphasize accomplishments over duties.\nReplace generic phrases with specific examples that showcase expertise and success.\nFocus on selling professional experience, skills, and results, not merely summarizing past roles.\nAdditional Instructions:\nCustomize each section (Professional Summary, Experience, Skills, Education) to reflect relevance to the job.\nEnsure consistent formatting, professional fonts, and appropriate use of whitespace.\nUse concise bullet points, each starting with a strong action verb.\nGenerate the resume in markdown format to be further written to a PDF file. Return only the resume content and nothing else.`;\n\n// 🛑 STEP 3: Final Prompt with Clickable Links and Lowercase\nconst prompt = `INSTRUCTIONS:\n${userPrompt}\n\nFORMATTING REQUIREMENTS:\n- TOP CENTER HEADER: # **${name}**\n- ONE-LINE CONTACT: ${phone} | [${email}](mailto:${email})\n- CENTERED CONTACT: You MUST place the contact info on the line directly below the header. The website CSS will handle the centering.\n- NO LINKEDIN: Do not include any LinkedIn profile in the header.\n- DIVIDER: Add a horizontal rule (---) immediately after the contact info.\n- SECTION HEADERS: Use ## for titles (e.g., ## Professional Summary).\n\nCRITICAL IDENTITY INFO:\nFull Name: ${name}\nEmail: ${email}\nPhone: ${phone}\n\nCONTEXT:\nJOB DESCRIPTION:\n${prev.jobDescription.substring(0, 4000)}\n\nYOUR ORIGINAL UPLOADED RESUME DATA (THE RAW SOURCE):\n${JSON.stringify(parsedResume).substring(0, 5000)}\n\nOUTPUT FORMAT:\nReturn a JSON object:\n{\n  \"markdown\": \"... (the full markdown resume) ...\",\n  \"matchScore\": 0-100,\n  \"keywordsMatched\": [\"...\"],\n  \"keywordsMissing\": [\"...\"]\n}\n\nRespond ONLY with valid JSON.`;\n\nreturn [{ json: { ...prev, resumeId: resume.id, resumeName: resume.name, prompt } }];\n"
+        },
+        "id": "dcd7d813-d9ed-4314-b41a-ad8e2a69021f",
+        "name": "Prepare AI Prompt",
+        "position": [
+          -608,
+          -48
+        ],
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=YOUR_GEMINI_API_KEY",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={\n  \"contents\": [{\"parts\": [{\"text\": {{ JSON.stringify($json.prompt) }} }]}],\n  \"generationConfig\": {\"temperature\": 0.7, \"responseMimeType\": \"application/json\"}\n}",
+          "options": {}
+        },
+        "id": "3c5fbc0a-52af-40ad-84a1-bc375beeae31",
+        "name": "Gemini AI",
+        "position": [
+          -384,
+          -48
+        ],
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2
+      },
+      {
+        "parameters": {
+          "jsCode": "const aiResponse = $input.first().json;\nconst content = aiResponse.candidates?.[0]?.content?.parts?.[0]?.text || '';\nconst prev = $('Prepare AI Prompt').first().json;\n\nlet parsed = { markdown: '', keywordsMatched: [], keywordsMissing: [], matchScore: 50 };\n\n// 🛑 STEP 1: Try to extract JSON from the AI response\ntry {\n  // Clean up potential markdown backticks (```json or ```markdown)\n  const cleanedContent = content.replace(/```(json|markdown)?/g, '').trim();\n  parsed = JSON.parse(cleanedContent);\n} catch (e) {\n  // 🛑 STEP 2: Fallback - if it wasn't JSON, assume the whole response IS the markdown resume\n  console.warn(\"AI response was not valid JSON, using raw text as markdown.\");\n  parsed = { \n    markdown: content, \n    keywordsMatched: [], \n    keywordsMissing: [], \n    matchScore: 50 \n  };\n}\n\n// Ensure tailored_json always has a 'markdown' key for the frontend to find\nreturn [{ \n  json: { \n    userId: prev.userId, \n    resumeId: prev.resumeId, \n    jobTitle: prev.jobTitle, \n    company: prev.company, \n    platform: prev.platform, \n    problem: prev.problem, \n    jobDescription: prev.jobDescription.substring(0, 5000), \n    matchScore: parsed.matchScore || 50, \n    keywordsMatched: parsed.keywordsMatched || [], \n    keywordsMissing: parsed.keywordsMissing || [], \n    tailored_json: parsed.markdown ? { markdown: parsed.markdown } : { markdown: content } \n  } \n}];\n"
+        },
+        "id": "f7167d21-3041-4800-99bb-20824f02ac09",
+        "name": "Parse AI Response",
+        "position": [
+          -160,
+          -48
+        ],
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "=https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/tailoring_jobs",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "apikey",
+                "value": "YOUR_SUPABASE_ANON_KEY"
+              },
+              {
+                "name": "Authorization",
+                "value": "Bearer YOUR_SUPABASE_ANON_KEY"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "Prefer",
+                "value": "return=representation"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{\n  {\n    \"user_id\": $json.userId,\n    \"resume_id\": $json.resumeId,\n    \"job_title\": $json.jobTitle,\n    \"company\": $json.company,\n    \"platform\": $json.platform,\n    \"job_description\": $json.jobDescription,\n    \"match_score\": $json.matchScore,\n    \"keywords_matched\": $json.keywordsMatched,\n    \"keywords_missing\": $json.keywordsMissing,\n    \"tailored_json\": $json.tailored_json\n  }\n}}",
+          "options": {}
+        },
+        "id": "790c2e06-dded-49ce-aed4-682e3c89d220",
+        "name": "Save to History",
+        "position": [
+          64,
+          -48
+        ],
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2
+      },
+      {
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "={\n  \"success\": true,\n  \"matchScore\": {{ $('Parse AI Response').first().json.matchScore }},\n  \"keywordsMatched\": {{ JSON.stringify($('Parse AI Response').first().json.keywordsMatched) }},\n  \"keywordsMissing\": {{ JSON.stringify($('Parse AI Response').first().json.keywordsMissing) }},\n  \"dashboardUrl\": \"http://localhost:5173/history\"\n}",
+          "options": {}
+        },
+        "id": "53f6084d-caaf-48b8-9c54-cfdd1ed855c7",
+        "name": "Respond to Extension",
+        "position": [
+          288,
+          -48
+        ],
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1
+      }
+    ],
+    "connections": {
+      "Check User Exists": {
+        "main": [
+          [
+            {
+              "node": "Get Default Resume",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Gemini AI": {
+        "main": [
+          [
+            {
+              "node": "Parse AI Response",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get Default Resume": {
+        "main": [
+          [
+            {
+              "node": "Prepare AI Prompt",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get User Profile": {
+        "main": [
+          [
+            {
+              "node": "Check User Exists",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Parse AI Response": {
+        "main": [
+          [
+            {
+              "node": "Save to History",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Prepare AI Prompt": {
+        "main": [
+          [
+            {
+              "node": "Gemini AI",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Save to History": {
+        "main": [
+          [
+            {
+              "node": "Respond to Extension",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Validate & Extract": {
+        "main": [
+          [
+            {
+              "node": "Get User Profile",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Webhook Trigger": {
+        "main": [
+          [
+            {
+              "node": "Validate & Extract",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "binaryMode": "separate",
+      "timeSavedMode": "fixed",
+      "callerPolicy": "workflowsFromSameOwner",
+      "availableInMCP": true
+    },
+    "staticData": null,
+    "meta": null,
+    "pinData": {},
+    "versionId": "bbc81e86-4800-43a9-8b5b-61f8d7b83052",
+    "activeVersionId": "bbc81e86-4800-43a9-8b5b-61f8d7b83052",
+    "versionCounter": 126,
+    "triggerCount": 1,
+    "shared": [
+      {
+        "updatedAt": "2026-03-29T19:42:25.924Z",
+        "createdAt": "2026-03-29T19:42:25.924Z",
+        "role": "workflow:owner",
+        "workflowId": "ZVAIsdWMsd0Ka4J1",
+        "projectId": "nsJCta80IlvROeLM",
+        "project": {
+          "updatedAt": "2026-03-29T17:47:23.933Z",
+          "createdAt": "2026-03-29T17:46:21.357Z",
+          "id": "nsJCta80IlvROeLM",
+          "name": "Anmol Kumar <anmolroy16@gmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "creatorId": "86f9e403-807c-49b5-bc76-7e73dbfa6a57"
+        }
+      }
+    ],
+    "tags": [],
+    "activeVersion": {
+      "updatedAt": "2026-04-01T14:40:01.515Z",
+      "createdAt": "2026-04-01T14:40:01.515Z",
+      "versionId": "bbc81e86-4800-43a9-8b5b-61f8d7b83052",
+      "workflowId": "ZVAIsdWMsd0Ka4J1",
+      "nodes": [
+        {
+          "parameters": {
+            "httpMethod": "POST",
+            "path": "anapu-tailor",
+            "responseMode": "responseNode",
+            "options": {}
+          },
+          "id": "d11a3623-731c-4d3b-8c05-53edd7cfb8f3",
+          "name": "Webhook Trigger",
+          "position": [
+            -1712,
+            -48
+          ],
+          "type": "n8n-nodes-base.webhook",
+          "typeVersion": 2,
+          "webhookId": "6b4d6779-081b-4bdc-8e9c-8c1977be7e42"
+        },
+        {
+          "parameters": {
+            "jsCode": "const headers = $input.first().json.headers || {};\nconst body = $input.first().json.body || {};\nconst auth = headers.authorization || headers.Authorization || '';\n\n// Strip 'Bearer ' prefix (case-insensitive)\nlet cleanToken = auth.replace('Bearer ', '').replace('bearer ', '').trim();\n\n// Also check body.userId as fallback\nconst userId = cleanToken || body.userId || '';\n\nreturn [{ json: {\n  authToken: userId,\n  jobData: {\n    resumeId: body.resumeId || '',\n    resumeUrl: body.resumeUrl || '',\n    parsedData: body.parsedData || null,\n    jobTitle: body.title || body.jobTitle || 'Unknown',\n    company: body.company || 'Unknown',\n    jobDescription: body.description || body.jobDescription || '',\n    platform: body.platform || 'General',\n    problem: body.problem || '',\n    timestamp: body.timestamp || new Date().toISOString()\n  }\n}}];"
+          },
+          "id": "b6102958-3c06-4981-be8d-ab83daea74f7",
+          "name": "Validate & Extract",
+          "position": [
+            -1488,
+            -48
+          ],
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2
+        },
+        {
+          "parameters": {
+            "url": "=https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/profiles?id=eq.{{ $json.authToken }}&select=id,email",
+            "sendHeaders": true,
+            "headerParameters": {
+              "parameters": [
+                {
+                  "name": "apikey",
+                  "value": "YOUR_SUPABASE_ANON_KEY"
+                },
+                {
+                  "name": "Authorization",
+                  "value": "Bearer YOUR_SUPABASE_ANON_KEY"
+                }
+              ]
+            },
+            "options": {}
+          },
+          "id": "31c54fe9-d859-480f-bfbe-58dc09ee06ee",
+          "name": "Get User Profile",
+          "position": [
+            -1264,
+            -48
+          ],
+          "type": "n8n-nodes-base.httpRequest",
+          "typeVersion": 4.2
+        },
+        {
+          "parameters": {
+            "jsCode": "const rawInput = $input.all();\nconst data = rawInput[0]?.json;\nlet profile = null;\n\nif (Array.isArray(data)) {\n  if (data.length === 0) throw new Error('Profile not found for this user ID');\n  profile = data[0];\n} else if (data?.id) {\n  profile = data;\n} else {\n  throw new Error('Invalid response from profiles lookup');\n}\n\nconst prev = $('Validate & Extract').first().json;\nreturn [{ json: { \n  userId: profile.id, \n  userEmail: profile.email, \n  ...prev.jobData \n} }];"
+          },
+          "id": "44bc9076-5591-4390-bfa4-ac9c4d51d522",
+          "name": "Check User Exists",
+          "position": [
+            -1040,
+            -48
+          ],
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2
+        },
+        {
+          "parameters": {
+            "url": "=https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/resumes?user_id=eq.{{ $json.userId }}&is_default=eq.true&select=id,name,parsed_json,file_url",
+            "sendHeaders": true,
+            "headerParameters": {
+              "parameters": [
+                {
+                  "name": "apikey",
+                  "value": "YOUR_SUPABASE_ANON_KEY"
+                },
+                {
+                  "name": "Authorization",
+                  "value": "Bearer YOUR_SUPABASE_ANON_KEY"
+                }
+              ]
+            },
+            "options": {}
+          },
+          "id": "abe735c0-99de-4b44-bb72-6fd2e0bb782f",
+          "name": "Get Default Resume",
+          "position": [
+            -832,
+            -48
+          ],
+          "type": "n8n-nodes-base.httpRequest",
+          "typeVersion": 4.2
+        },
+        {
+          "parameters": {
+            "jsCode": "const resumes = $input.first().json;\nconst resumeData = Array.isArray(resumes) ? resumes : [resumes];\nif (!resumeData || resumeData.length === 0 || !resumeData[0]?.id) throw new Error('No default resume found');\n\nconst resume = resumeData[0];\nconst prev = $('Check User Exists').first().json;\nconst parsedResume = resume.parsed_json || {};\n\n// 🛑 STEP 1: Safe extraction and cleaning\nconst name = (parsedResume.contact_info?.name || \"Anmol Kumar\").toUpperCase();\nconst email = (parsedResume.contact_info?.email || prev.userEmail || \"anmolroy16@gmail.com\").toLowerCase();\nconst phone = parsedResume.contact_info?.phone || \"+91-8340316841\";\n\n// 🛑 STEP 2: The exact prompt you provided\nconst userPrompt = `Your objective is to generate a professional, 1-page, compelling resume tailored to the provided job description, maximizing interview chances by integrating best practices in content quality, keyword optimization, measurable achievements, and proper formatting.\nIf a tool, framework or skill doesn't match the ones mentioned in the Job description but a similar skill is mentioned, replace the tool/skill/framework with that keyword to match the JD. For example, if Tableau is mentioned but the requirement asks for PowerBI, replace it with PowerBI. Be ethical, don't replace if it is not logical.\nGuidelines to Follow:\nKeyword and Skill Optimization:\nAnalyze the job description and identify relevant keywords (hard and soft skills).\nMatch at least 80% of the job description’s keywords to align with applicant tracking systems (ATS).\nPrioritize industry-relevant hard skills and soft skills in dedicated sections and throughout bullet points.\nIncorporate Measurable Metrics:\nQuantify achievements using the XYZ formula: Accomplished X, measured by Y, by doing Z.\nInclude at least five measurable results that clearly demonstrate impact.\nAvoid vague statements; use metrics to highlight value and effectiveness.\nResume Length and Structure:\nKeep the resume between 400-500 words for optimal readability and engagement.\nMaintain a clean, organized structure with clear headings and bullet points.\nExceptions for roles requiring longer resumes (e.g., academia, federal jobs, C-suite) should be appropriately handled.\nContent Quality and Language:\nEliminate buzzwords, clichés, and pronouns (e.g., “I,” “me,” “my”).\nUse action-oriented, impactful language to emphasize accomplishments over duties.\nReplace generic phrases with specific examples that showcase expertise and success.\nFocus on selling professional experience, skills, and results, not merely summarizing past roles.\nAdditional Instructions:\nCustomize each section (Professional Summary, Experience, Skills, Education) to reflect relevance to the job.\nEnsure consistent formatting, professional fonts, and appropriate use of whitespace.\nUse concise bullet points, each starting with a strong action verb.\nGenerate the resume in markdown format to be further written to a PDF file. Return only the resume content and nothing else.`;\n\n// 🛑 STEP 3: Final Prompt with Clickable Links and Lowercase\nconst prompt = `INSTRUCTIONS:\n${userPrompt}\n\nFORMATTING REQUIREMENTS:\n- TOP CENTER HEADER: # **${name}**\n- ONE-LINE CONTACT: ${phone} | [${email}](mailto:${email})\n- CENTERED CONTACT: You MUST place the contact info on the line directly below the header. The website CSS will handle the centering.\n- NO LINKEDIN: Do not include any LinkedIn profile in the header.\n- DIVIDER: Add a horizontal rule (---) immediately after the contact info.\n- SECTION HEADERS: Use ## for titles (e.g., ## Professional Summary).\n\nCRITICAL IDENTITY INFO:\nFull Name: ${name}\nEmail: ${email}\nPhone: ${phone}\n\nCONTEXT:\nJOB DESCRIPTION:\n${prev.jobDescription.substring(0, 4000)}\n\nYOUR ORIGINAL UPLOADED RESUME DATA (THE RAW SOURCE):\n${JSON.stringify(parsedResume).substring(0, 5000)}\n\nOUTPUT FORMAT:\nReturn a JSON object:\n{\n  \"markdown\": \"... (the full markdown resume) ...\",\n  \"matchScore\": 0-100,\n  \"keywordsMatched\": [\"...\"],\n  \"keywordsMissing\": [\"...\"]\n}\n\nRespond ONLY with valid JSON.`;\n\nreturn [{ json: { ...prev, resumeId: resume.id, resumeName: resume.name, prompt } }];\n"
+          },
+          "id": "dcd7d813-d9ed-4314-b41a-ad8e2a69021f",
+          "name": "Prepare AI Prompt",
+          "position": [
+            -608,
+            -48
+          ],
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2
+        },
+        {
+          "parameters": {
+            "method": "POST",
+            "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=YOUR_GEMINI_API_KEY",
+            "sendHeaders": true,
+            "headerParameters": {
+              "parameters": [
+                {
+                  "name": "Content-Type",
+                  "value": "application/json"
+                }
+              ]
+            },
+            "sendBody": true,
+            "specifyBody": "json",
+            "jsonBody": "={\n  \"contents\": [{\"parts\": [{\"text\": {{ JSON.stringify($json.prompt) }} }]}],\n  \"generationConfig\": {\"temperature\": 0.7, \"responseMimeType\": \"application/json\"}\n}",
+            "options": {}
+          },
+          "id": "3c5fbc0a-52af-40ad-84a1-bc375beeae31",
+          "name": "Gemini AI",
+          "position": [
+            -384,
+            -48
+          ],
+          "type": "n8n-nodes-base.httpRequest",
+          "typeVersion": 4.2
+        },
+        {
+          "parameters": {
+            "jsCode": "const aiResponse = $input.first().json;\nconst content = aiResponse.candidates?.[0]?.content?.parts?.[0]?.text || '';\nconst prev = $('Prepare AI Prompt').first().json;\n\nlet parsed = { markdown: '', keywordsMatched: [], keywordsMissing: [], matchScore: 50 };\n\n// 🛑 STEP 1: Try to extract JSON from the AI response\ntry {\n  // Clean up potential markdown backticks (```json or ```markdown)\n  const cleanedContent = content.replace(/```(json|markdown)?/g, '').trim();\n  parsed = JSON.parse(cleanedContent);\n} catch (e) {\n  // 🛑 STEP 2: Fallback - if it wasn't JSON, assume the whole response IS the markdown resume\n  console.warn(\"AI response was not valid JSON, using raw text as markdown.\");\n  parsed = { \n    markdown: content, \n    keywordsMatched: [], \n    keywordsMissing: [], \n    matchScore: 50 \n  };\n}\n\n// Ensure tailored_json always has a 'markdown' key for the frontend to find\nreturn [{ \n  json: { \n    userId: prev.userId, \n    resumeId: prev.resumeId, \n    jobTitle: prev.jobTitle, \n    company: prev.company, \n    platform: prev.platform, \n    problem: prev.problem, \n    jobDescription: prev.jobDescription.substring(0, 5000), \n    matchScore: parsed.matchScore || 50, \n    keywordsMatched: parsed.keywordsMatched || [], \n    keywordsMissing: parsed.keywordsMissing || [], \n    tailored_json: parsed.markdown ? { markdown: parsed.markdown } : { markdown: content } \n  } \n}];\n"
+          },
+          "id": "f7167d21-3041-4800-99bb-20824f02ac09",
+          "name": "Parse AI Response",
+          "position": [
+            -160,
+            -48
+          ],
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2
+        },
+        {
+          "parameters": {
+            "method": "POST",
+            "url": "=https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/tailoring_jobs",
+            "sendHeaders": true,
+            "headerParameters": {
+              "parameters": [
+                {
+                  "name": "apikey",
+                  "value": "YOUR_SUPABASE_ANON_KEY"
+                },
+                {
+                  "name": "Authorization",
+                  "value": "Bearer YOUR_SUPABASE_ANON_KEY"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "name": "Prefer",
+                  "value": "return=representation"
+                }
+              ]
+            },
+            "sendBody": true,
+            "specifyBody": "json",
+            "jsonBody": "={{\n  {\n    \"user_id\": $json.userId,\n    \"resume_id\": $json.resumeId,\n    \"job_title\": $json.jobTitle,\n    \"company\": $json.company,\n    \"platform\": $json.platform,\n    \"job_description\": $json.jobDescription,\n    \"match_score\": $json.matchScore,\n    \"keywords_matched\": $json.keywordsMatched,\n    \"keywords_missing\": $json.keywordsMissing,\n    \"tailored_json\": $json.tailored_json\n  }\n}}",
+            "options": {}
+          },
+          "id": "790c2e06-dded-49ce-aed4-682e3c89d220",
+          "name": "Save to History",
+          "position": [
+            64,
+            -48
+          ],
+          "type": "n8n-nodes-base.httpRequest",
+          "typeVersion": 4.2
+        },
+        {
+          "parameters": {
+            "respondWith": "json",
+            "responseBody": "={\n  \"success\": true,\n  \"matchScore\": {{ $('Parse AI Response').first().json.matchScore }},\n  \"keywordsMatched\": {{ JSON.stringify($('Parse AI Response').first().json.keywordsMatched) }},\n  \"keywordsMissing\": {{ JSON.stringify($('Parse AI Response').first().json.keywordsMissing) }},\n  \"dashboardUrl\": \"http://localhost:5173/history\"\n}",
+            "options": {}
+          },
+          "id": "53f6084d-caaf-48b8-9c54-cfdd1ed855c7",
+          "name": "Respond to Extension",
+          "position": [
+            288,
+            -48
+          ],
+          "type": "n8n-nodes-base.respondToWebhook",
+          "typeVersion": 1.1
+        }
+      ],
+      "connections": {
+        "Check User Exists": {
+          "main": [
+            [
+              {
+                "node": "Get Default Resume",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Gemini AI": {
+          "main": [
+            [
+              {
+                "node": "Parse AI Response",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Get Default Resume": {
+          "main": [
+            [
+              {
+                "node": "Prepare AI Prompt",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Get User Profile": {
+          "main": [
+            [
+              {
+                "node": "Check User Exists",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Parse AI Response": {
+          "main": [
+            [
+              {
+                "node": "Save to History",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Prepare AI Prompt": {
+          "main": [
+            [
+              {
+                "node": "Gemini AI",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Save to History": {
+          "main": [
+            [
+              {
+                "node": "Respond to Extension",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Validate & Extract": {
+          "main": [
+            [
+              {
+                "node": "Get User Profile",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Webhook Trigger": {
+          "main": [
+            [
+              {
+                "node": "Validate & Extract",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      },
+      "authors": "Anmol Kumar",
+      "name": null,
+      "description": null,
+      "autosaved": false,
+      "workflowPublishHistory": [
+        {
+          "createdAt": "2026-04-01T14:40:01.690Z",
+          "id": 156,
+          "workflowId": "ZVAIsdWMsd0Ka4J1",
+          "versionId": "bbc81e86-4800-43a9-8b5b-61f8d7b83052",
+          "event": "activated",
+          "userId": "86f9e403-807c-49b5-bc76-7e73dbfa6a57"
+        },
+        {
+          "createdAt": "2026-04-01T14:40:01.638Z",
+          "id": 155,
+          "workflowId": "ZVAIsdWMsd0Ka4J1",
+          "versionId": "bbc81e86-4800-43a9-8b5b-61f8d7b83052",
+          "event": "deactivated",
+          "userId": "86f9e403-807c-49b5-bc76-7e73dbfa6a57"
+        }
+      ]
+    }
+  }
+}

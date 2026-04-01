@@ -1,0 +1,130 @@
+{
+  "name": "Anapu — Resume Parser (Gemini) FIXED V3",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "anapu-parse",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "webhook_parse",
+      "name": "Webhook Parser",
+      "position": [100, 300],
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.body.fileUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "http_download_resume",
+      "name": "Download Resume",
+      "position": [300, 300],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "id": "extract_text",
+      "name": "Extract Text from PDF",
+      "position": [500, 300],
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "jsCode": "const resumeText = $input.first().json.text || $input.first().json.content || '';\nconst body = $('Webhook Parser').first().json.body;\n\nconst prompt = `You are an expert resume parser. Extract the information from the following resume text into a clean, structured JSON object.\\n\\nRESUME TEXT:\\n${resumeText.substring(0, 15000)}\\n\\nINSTRUCTIONS:\\nReturn a JSON object matching this EXACT structure:\\n{\\n  \"contact_info\": { \"name\": \"...\", \"email\": \"...\", \"phone\": \"...\", \"linkedin\": \"...\", \"github\": \"...\" },\\n  \"summary\": \"...\",\\n  \"experience\": [ { \"company\": \"...\", \"title\": \"...\", \"date\": \"...\", \"location\": \"...\", \"bullets\": [\"...\"] } ],\\n  \"education\": [ { \"institution\": \"...\", \"degree\": \"...\", \"date\": \"...\" } ],\\n  \"skills\": [\"...\"]\\n}\\n\\nRespond ONLY with valid JSON.`;\n\nreturn [{ json: { resumeId: body.resumeId, prompt } }];"
+      },
+      "id": "code_parse_prep",
+      "name": "Prepare Parse Prompt",
+      "position": [700, 300],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=YOUR_GEMINI_API_KEY",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\"parts\": [{\"text\": {{ JSON.stringify($json.prompt) }} }]}],\n  \"generationConfig\": {\"temperature\": 0.1, \"responseMimeType\": \"application/json\"},\n  \"safetySettings\": [\n    { \"category\": \"HARM_CATEGORY_HARASSMENT\", \"threshold\": \"BLOCK_NONE\" },\n    { \"category\": \"HARM_CATEGORY_HATE_SPEECH\", \"threshold\": \"BLOCK_NONE\" },\n    { \"category\": \"HARM_CATEGORY_SEXUALLY_EXPLICIT\", \"threshold\": \"BLOCK_NONE\" },\n    { \"category\": \"HARM_CATEGORY_DANGEROUS_CONTENT\", \"threshold\": \"BLOCK_NONE\" }\n  ]\n}"
+      },
+      "id": "http_gemini_parse",
+      "name": "Gemini AI Parse",
+      "position": [900, 300],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiResponse = $input.first().json;\nconst content = aiResponse.candidates?.[0]?.content?.parts?.[0]?.text || '{}';\nlet parsed;\ntry {\n  parsed = JSON.parse(content.replace(/^\\s*\\x60\\x60\\x60json\\n/,'').replace(/\\n\\x60\\x60\\x60\\s*$/,''));\n} catch(e) {\n  parsed = { contact_info: {}, summary: '', experience: [], education: [], skills: [] };\n}\nconst prev = $('Prepare Parse Prompt').first().json;\nreturn [{ json: { resumeId: prev.resumeId, parsedData: parsed } }];"
+      },
+      "id": "code_parse_extract",
+      "name": "Extract Parsed Data",
+      "position": [1100, 300],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/resumes?id=eq.{{ $json.resumeId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "apikey", "value": "YOUR_SUPABASE_ANON_KEY" },
+            { "name": "Authorization", "value": "Bearer YOUR_SUPABASE_ANON_KEY" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"parsed_json\": {{ JSON.stringify($json.parsedData) }}\n}"
+      },
+      "id": "http_supabase_update",
+      "name": "Update Resume (Supabase)",
+      "position": [1300, 300],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"message\": \"Resume parsed and stored successfully\"\n}"
+      },
+      "id": "respond_parse",
+      "name": "Respond Success",
+      "position": [1500, 300],
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1
+    }
+  ],
+  "connections": {
+    "Webhook Parser": { "main": [[{ "node": "Download Resume", "type": "main", "index": 0 }]] },
+    "Download Resume": { "main": [[{ "node": "Extract Text from PDF", "type": "main", "index": 0 }]] },
+    "Extract Text from PDF": { "main": [[{ "node": "Prepare Parse Prompt", "type": "main", "index": 0 }]] },
+    "Prepare Parse Prompt": { "main": [[{ "node": "Gemini AI Parse", "type": "main", "index": 0 }]] },
+    "Gemini AI Parse": { "main": [[{ "node": "Extract Parsed Data", "type": "main", "index": 0 }]] },
+    "Extract Parsed Data": { "main": [[{ "node": "Update Resume (Supabase)", "type": "main", "index": 0 }]] },
+    "Update Resume (Supabase)": { "main": [[{ "node": "Respond Success", "type": "main", "index": 0 }]] }
+  }
+}

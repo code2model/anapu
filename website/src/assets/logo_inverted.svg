@@ -1,0 +1,14 @@
+<svg width="400" height="150" viewBox="0 0 400 150" fill="none" xmlns="http://www.w3.org/2000/svg" id="anapu-inverted">
+  <style>
+    .inv-symbol { fill: #0a0a0b; stroke: #0a0a0b; stroke-width: 2; fill-opacity: 0.1; }
+    .inv-text { font-family: 'Syncopate', sans-serif; font-weight: 700; font-size: 52px; letter-spacing: 0.15em; fill: #0a0a0b; }
+    .inv-tag { font-family: sans-serif; font-size: 9px; letter-spacing: 0.8em; fill: #888; }
+  </style>
+  <g transform="translate(15, 25)">
+    <path class="inv-symbol" d="M45 5L5 95H85L45 5Z" />
+    <path stroke="#0a0a0b" stroke-width="3" d="M45 15L20 85L45 70L70 85L45 15Z" fill="none" />
+    <circle cx="45" cy="55" r="4" fill="#00b8ff" />
+  </g>
+  <text x="115" y="85" class="inv-text">ANAPU</text>
+  <text x="117" y="115" class="inv-tag uppercase">CAREER INTELLIGENCE</text>
+</svg>

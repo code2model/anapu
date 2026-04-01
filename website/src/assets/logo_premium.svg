@@ -1,0 +1,72 @@
+<svg width="400" height="150" viewBox="0 0 400 150" fill="none" xmlns="http://www.w3.org/2000/svg" id="anapu-master-logo">
+  <defs>
+    <!-- Cinematic Neon Gradients -->
+    <linearGradient id="neon_cyan_magenta" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f2ff" />
+      <stop offset="50%" stop-color="#ff00f2" />
+      <stop offset="100%" stop-color="#8b00ff" />
+    </linearGradient>
+    
+    <linearGradient id="glass_shine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="white" stop-opacity="0" />
+      <stop offset="50%" stop-color="white" stop-opacity="0.2" />
+      <stop offset="100%" stop-color="white" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Holographic Filters -->
+    <filter id="hologram_glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0  0 0 0 0 0.95  0 0 0 0 1  0 0 0 0.8 0" />
+      <feComposite in="SourceGraphic" operator="over" />
+    </filter>
+
+    <filter id="inner_refraction">
+      <feGaussianBlur stdDeviation="1.5" result="blur" />
+      <feSpecularLighting surfaceScale="5" specularConstant="1" specularExponent="20" lighting-color="#00f2ff" in="blur" result="spec">
+        <fePointLight x="200" y="75" z="50" />
+      </feSpecularLighting>
+      <feComposite in="SourceGraphic" in2="spec" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" />
+    </filter>
+
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Syncopate:wght@700&family=Michroma&display=swap');
+      
+      .st-neon-stroke { stroke: url(#neon_cyan_magenta); stroke-width: 2.5; fill: none; filter: url(#hologram_glow); }
+      .st-glass-body { fill: rgba(255, 255, 255, 0.03); stroke: rgba(255, 255, 255, 0.1); filter: url(#inner_refraction); }
+      .st-wordmark { font-family: 'Syncopate', sans-serif; font-weight: 700; font-size: 52px; letter-spacing: 0.15em; fill: white; filter: drop-shadow(0 0 10px rgba(0, 242, 255, 0.4)); }
+      .st-tagline { font-family: 'Michroma', sans-serif; font-size: 9px; letter-spacing: 0.8em; fill: #666; text-transform: uppercase; }
+      .st-shine-layer { fill: url(#glass_shine); mix-blend-mode: overlay; pointer-events: none; }
+    </style>
+  </defs>
+
+  <!-- 3D "Neural Nexus" Symbol -->
+  <g id="logo-symbol" transform="translate(15, 25)">
+    <!-- Rear Depth Shards -->
+    <path class="st-neon-stroke" d="M45 10L15 85H75L45 10Z" opacity="0.3" transform="scale(1.1) translate(-2, -2)" />
+    
+    <!-- Main Glass Body -->
+    <path class="st-glass-body" d="M45 5L5 95H85L45 5Z" stroke-linejoin="round" />
+    
+    <!-- Neon Spine -->
+    <path class="st-neon-stroke" d="M45 15L20 85L45 70L70 85L45 15Z" stroke-linejoin="round" id="neon-spine">
+      <animate attributeName="stroke-opacity" values="0.4;1;0.4" dur="2s" repeatCount="indefinite" />
+    </path>
+
+    <!-- The Core Intelligence -->
+    <circle cx="45" cy="55" r="5" fill="#00f2ff" filter="url(#hologram_glow)">
+      <animate attributeName="r" values="4;6;4" dur="1s" repeatCount="indefinite" />
+    </circle>
+
+    <!-- Glass Shine Overlay -->
+    <path class="st-shine-layer" d="M45 5L5 95H85L45 5Z" id="logo-shine" />
+  </g>
+
+  <!-- Typography: ANAPU -->
+  <g id="logo-text" transform="translate(115, 85)">
+    <text class="st-wordmark">ANAPU</text>
+    <text y="30" x="2" class="st-tagline">CAREER INTELLIGENCE ENGINE</text>
+    
+    <!-- Animated Scanline for Text -->
+    <rect x="0" y="-10" width="220" height="1" fill="#00f2ff" opacity="0.3" id="text-scanline" />
+  </g>
+</svg>

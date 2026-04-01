@@ -1,0 +1,17 @@
+<svg width="400" height="150" viewBox="0 0 400 150" fill="none" xmlns="http://www.w3.org/2000/svg" id="anapu-mono-neon">
+  <defs>
+    <filter id="neon_glow_mono" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feComposite in="SourceGraphic" operator="over" />
+    </filter>
+  </defs>
+  <style>
+    .neon-mono { stroke: #00f2ff; stroke-width: 2; fill: none; filter: url(#neon_glow_mono); }
+    .text-mono { font-family: 'Syncopate', sans-serif; font-weight: 700; font-size: 52px; letter-spacing: 0.15em; fill: #00f2ff; filter: url(#neon_glow_mono); }
+  </style>
+  <g transform="translate(15, 25)">
+    <path class="neon-mono" d="M45 5L5 95H85L45 5Z" />
+    <path class="neon-mono" d="M45 15L20 85L45 70L70 85L45 15Z" />
+  </g>
+  <text x="115" y="85" class="text-mono">ANAPU</text>
+</svg>
