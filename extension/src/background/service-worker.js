@@ -1,8 +1,8 @@
 // ─── Configuration ───────────────────────────────────────────────────────────
-const SUPABASE_URL = 'https://YOUR_SUPABASE_PROJECT.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
-const N8N_URL = 'http://localhost:5678';
-const DASHBOARD_URLS = ['http://localhost:5175', 'http://localhost:5173'];
+const SUPABASE_URL = 'https://lwimuyhgnxcvmmjyrpsf.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3aW11eWhnbnhjdm1tanlycHNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ3MjQ0NDQsImV4cCI6MjA5MDMwMDQ0NH0.JzqgSrb--2-kmjAQpZvE0E7_PTHSlm3lVGOVBWhBT3k';
+const BACKEND_URL = 'http://localhost:8000';
+const DASHBOARD_URLS = ['http://localhost:5200', 'http://localhost:5175', 'http://localhost:5173'];
 
 // ─── Message Router ──────────────────────────────────────────────────────────
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -102,7 +102,7 @@ async function tailorResume(data) {
     timestamp: new Date().toISOString()
   };
 
-  const n8nResponse = await fetch(`${N8N_URL}/webhook/anapu-tailor`, {
+  const backendResponse = await fetch(`${BACKEND_URL}/anapu-tailor`, {
     method: 'POST',
     headers: { 
       'Content-Type': 'application/json',
@@ -111,12 +111,12 @@ async function tailorResume(data) {
     body: JSON.stringify(payload)
   });
 
-  if (!n8nResponse.ok) {
-    const errorText = await n8nResponse.text().catch(() => 'Unknown error');
-    throw new Error(`n8n tailoring failed (${n8nResponse.status}): ${errorText}`);
+  if (!backendResponse.ok) {
+    const errorText = await backendResponse.text().catch(() => 'Unknown error');
+    throw new Error(`Tailoring failed (${backendResponse.status}): ${errorText}`);
   }
   
-  const responseText = await n8nResponse.text();
+  const responseText = await backendResponse.text();
   if (!responseText || responseText.trim().length === 0) return { success: true };
   
   try {

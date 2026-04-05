@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setStatus('Opening dashboard to sync identity...', 'active');
 
     // Open the dashboard in a new tab — the content script will auto-sync
-    const tab = await chrome.tabs.create({ url: 'http://localhost:5175/dashboard', active: false });
+    const tab = await chrome.tabs.create({ url: 'http://localhost:5200/dashboard', active: false });
     
     // Wait 3 seconds for the page to load and content script to fire
     await new Promise(r => setTimeout(r, 3000));
@@ -184,7 +184,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           chrome.tabs.create({ url: response.redirectUrl });
         }, 1000);
       } else {
-        throw new Error(response.error || 'Tailoring failed. Check n8n logs.');
+        throw new Error(response.error || 'Tailoring failed. Check backend logs.');
       }
     } catch (err) {
       showError(err.message);

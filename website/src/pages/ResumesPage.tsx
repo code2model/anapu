@@ -24,7 +24,7 @@ const STAGE_CONFIG: Record<Exclude<UploadStage, 'IDLE'>, StageConfig> = {
     glowColor: 'shadow-[0_0_60px_rgba(59,130,246,0.4)]',
   },
   PARSING: {
-    label: 'AI Parsing via n8n',
+    label: 'AI Parsing via LangChain',
     sublabel: 'Gemini is extracting structured data from your resume...',
     icon: <Brain size={28} />,
     color: 'text-purple-400',
@@ -308,7 +308,7 @@ export default function ResumesPage() {
 
       if (uploadError) throw uploadError;
 
-      // Get Public URL for n8n download
+      // Get Public URL for backend processing
       const { data: { publicUrl } } = supabase.storage
         .from('resumes')
         .getPublicUrl(fileName);
@@ -328,13 +328,13 @@ export default function ResumesPage() {
 
       const resumeId = insertedData.id;
 
-      // ── STAGE 2: Trigger n8n Resume Parser Webhook ──
+      // ── STAGE 2: Trigger Backend Resume Parser ──
       setUploadStage('PARSING');
 
-      const n8nBaseUrl = import.meta.env.VITE_N8N_URL || 'http://localhost:5678';
-      const webhookUrl = `${n8nBaseUrl}/webhook/anapu-parse`;
+      const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
+      const webhookUrl = `${backendUrl}/anapu-parse`;
 
-      const n8nResponse = await fetch(webhookUrl, {
+      const backendResponse = await fetch(webhookUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -343,9 +343,8 @@ export default function ResumesPage() {
         }),
       });
 
-      if (!n8nResponse.ok) {
-        const errText = await n8nResponse.text().catch(() => 'Unknown n8n error');
-        throw new Error(`n8n parsing failed (${n8nResponse.status}): ${errText}`);
+      if (!backendResponse.ok) {
+        throw new Error(`Parsing process failed: ${backendResponse.statusText}`);
       }
 
       // ── STAGE 3: Sync — Refresh vault data ──

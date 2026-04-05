@@ -5,7 +5,7 @@
   "description": "Tailor your resumes for any job in seconds using Gemini 2.0 Flash.",
   "permissions": ["storage", "activeTab", "scripting", "tabs"],
   "host_permissions": [
-    "http://localhost:5678/*",
+    "http://localhost:8000/*",
     "https://*.supabase.co/*",
     "<all_urls>"
   ],
